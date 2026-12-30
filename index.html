@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kristina Desjardins Art</title>
+<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors pick up objects cut out of her still life paintings and arrange them on a blue table, look at three paintings up close, buy them from her store and email her about custom work. White gallery look with a large serif name.">
+<meta name="description" content="Original oil paintings and archival giclée prints by Kristina Desjardins. Sunflowers, bicycles, and things found on the coast of Maine.">
+<meta property="og:title" content="Kristina Desjardins Art">
+<meta property="og:description" content="Original oil paintings and archival giclée prints.">
+<meta property="og:image" content="img/bike-s.webp">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Sans&family=Hedvig+Letters+Serif:opsz@12..24&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#paintings">Skip to the paintings</a>
+
+<header class="hero" id="top">
+  <div class="top">
+    <p>Fine art painter</p>
+    <nav aria-label="Main"><a href="#paintings">Paintings</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+  </div>
+  <h1>Kristina<br>Desjardins</h1>
+  <!-- The still life. app.js puts the objects on the table. -->
+  <div class="stage" id="stage"><div class="table"></div></div>
+  <div class="ledge">
+    <p id="say" aria-live="polite">Everything here is from one of my paintings. Pick things up and arrange your own still life.</p>
+    <button id="reset" type="button" hidden>Put it all back</button>
+  </div>
+</header>
+
+<main>
+  <section class="works" id="paintings">
+    <h2>Paintings and prints</h2>
+
+    <article class="work" id="bike">
+      <figure>
+        <button class="pic" type="button" data-pic="bike" aria-label="See Whimsical Blooms up close"><img src="img/bike-s.webp" width="1200" height="1200" alt="Oil painting of three cruiser bicycles parked in a row, with wicker baskets full of pink, yellow and red flowers"></button>
+      </figure>
+      <div class="info">
+        <h3>Whimsical Blooms</h3>
+        <p class="spec">Original oil painting<br>24 x 24 inches</p>
+        <p>Three bicycles parked in a row, each with a wicker basket full of flowers.</p>
+        <div class="find" data-find="basket"><span>Find this in the painting</span></div>
+        <p class="buy"><span>$495</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/whimsical-blooms-original-oil-painting-24x24">Buy this painting</a></p>
+      </div>
+    </article>
+
+    <article class="work flip" id="sun">
+      <figure>
+        <button class="pic" type="button" data-pic="sun" aria-label="See Vibrant Sunflower and Apple up close"><img src="img/sun-s.webp" width="1200" height="1217" loading="lazy" alt="Oil painting of sunflowers in a glass vase, apples in a silver bowl and a single apple on a white cloth, against a dark background"></button>
+      </figure>
+      <div class="info">
+        <h3>Vibrant Sunflower and Apple</h3>
+        <p class="spec">Original oil painting on canvas<br>16 x 16 inches</p>
+        <p>Sunflowers in cut glass, apples in a silver bowl, and one more apple out on a white cloth.</p>
+        <div class="find" data-find="sunflower apple"><span>Find these in the painting</span></div>
+        <p class="buy"><span>$450</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/vibrant-sunflower-and-apple-oil-painting">Buy this painting</a></p>
+      </div>
+    </article>
+
+    <article class="work" id="sea">
+      <figure class="mat">
+        <button class="pic" type="button" data-pic="sea" aria-label="See Sea Side Finds up close"><img src="img/sea-s.webp" width="1200" height="1141" loading="lazy" alt="Watercolor of a deep pink rose, a blue mussel shell, a green sea urchin and a small snail shell on weathered boards"></button>
+      </figure>
+      <div class="info">
+        <h3>Sea Side Finds</h3>
+        <p class="spec">Archival giclée print of a watercolor<br>Off white mat, ready for a 16 x 16 inch frame</p>
+        <p>Inspired by objects found on the island of North Haven, Maine.</p>
+        <div class="find" data-find="rose mussel urchin snail"><span>Find these in the painting</span></div>
+        <p class="buy"><span>$125</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/sea-side-finds-giclee-print">Buy this print</a></p>
+      </div>
+    </article>
+  </section>
+
+  <section class="about" id="about">
+    <h2>About</h2>
+    <div>
+      <p class="big">Some people enjoy painting, a hobby to pass the time. For me it is a drive of the soul. A passion I have had since childhood. Something necessary like eating or breathing.</p>
+      <p>Thank you for taking the time to browse some of my work. I hope you like what you see. I would love your feedback.</p>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="sit"><img src="img/urchin-sh.webp" alt=""><img src="img/urchin.webp" alt=""></div>
+    <h2>Custom paintings</h2>
+    <form id="ask">
+      <label for="of">I'd like a painting of</label>
+      <input id="of" name="of" type="text" placeholder="my garden" autocomplete="off" maxlength="120">
+      <button class="btn" type="submit">Write the email</button>
+    </form>
+    <p>This opens an email to me with your idea filled in. For anything else, write to <a href="mailto:desjarktina@gmail.com">desjarktina@gmail.com</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <p>© <span id="yr">2026</span> Kristina Desjardins</p>
+  <p><a href="https://www.kristinadesjardinsart.com/cart">Your cart</a><a href="#top">Back to the table</a></p>
+</footer>
+
+<dialog id="close-up" aria-label="Painting up close">
+  <div class="pan" tabindex="0"><img alt=""></div>
+  <button type="button" id="shut">Close</button>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

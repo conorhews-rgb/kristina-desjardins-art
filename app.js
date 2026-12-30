@@ -184,7 +184,7 @@ const table = (() => {
       if (!gl) i.sh.style.transform = `translate(${x - i.w / 2 + i.w * i.o.sh[1] / 100}px,${i.y - T - i.sh.offsetHeight + i.w * i.o.sh[0] / 100 * .055}px) scale(${k})`;
     }
   }
-  const seenX = i => (i.fixed ? i.w / 2 - 12 : i.x) + cam.x * mix(5, 24, near(i.y));
+  const seenX = i => (i.fixed ? i.w / 2 - 12 : i.x) + cam.x * mix(3, 11, near(i.y));
 
   /* drawing with WebGL */
   async function start() {
@@ -231,7 +231,7 @@ const table = (() => {
       for (const i of all) {
         if (!i.o) {
           const flip = i.z > 0 ? mix(.25, 1, Math.abs(Math.cos(i.f * 1.3))) : .55, c = Math.cos(i.a) * i.s, s = Math.sin(i.a) * i.s, l = sky.light, d = sky.shade;
-          const X = [c, s * flip], Y = [s, -c * flip], cx = i.x + cam.x * mix(5, 24, near(i.y)), cy = i.y - i.z - 3;
+          const X = [c, s * flip], Y = [s, -c * flip], cx = i.x + cam.x * mix(3, 11, near(i.y)), cy = i.y - i.z - 3;
           g.useProgram(leaf.p); g.uniform1i(leaf.u.C, 0); GL.use(g, 0, tp); g.uniform1f(leaf.u.I, i.k); g.uniform1f(leaf.u.F, clamp(i.life)); g.uniform3f(leaf.u.K, ...l.map((v, n) => Math.min(1.1, d[n] + v * .5)));
           box(leaf, cx - (X[0] + Y[0]) / 2, cy - (X[1] + Y[1]) / 2, ...X, ...Y); go(); continue;
         }
@@ -240,7 +240,7 @@ const table = (() => {
         let lx = (day.x - x) / (W * .42), ly = (day.y - (y - i.h * .5)) / (H * .5), lz = .62; if (night > 0) { lx = mix(lx, -.5, night); ly = mix(ly, -.8, night); }
         const n = Math.hypot(lx, ly, lz), seen = [clamp(cam.x * .7 + (x / W - .5) * .5 - i.vx * .0002, -1, 1), clamp(cam.y * .5 - .1, -1, 1)];
         g.useProgram(sprite.p); g.uniform1i(sprite.u.C, 0); g.uniform1i(sprite.u.N, 1); GL.use(g, 0, i.tc); GL.use(g, 1, i.tn);
-        g.uniform2f(sprite.u.V, (seen[0] * c + seen[1] * s) * .085, (seen[1] * c - seen[0] * s) * .085); g.uniform3f(sprite.u.L, lx / n, ly / n, lz / n);
+        g.uniform2f(sprite.u.V, (seen[0] * c + seen[1] * s) * .045, (seen[1] * c - seen[0] * s) * .045); g.uniform3f(sprite.u.L, lx / n, ly / n, lz / n);
         g.uniform3f(sprite.u.K, ...sky.light); g.uniform3f(sprite.u.S, ...sky.shade); g.uniform1f(sprite.u.A, i.a); g.uniform1f(sprite.u.G, i.o.gloss); g.uniform1f(sprite.u.D, 1);
         box(sprite, px - X[0] / 2 - Y[0] * pv, py - X[1] / 2 - Y[1] * pv, ...X, ...Y, .08); go();
       }
@@ -254,11 +254,11 @@ const table = (() => {
   let shedAt = 3;
   whileSeen(hero, (dt, t) => {
     clock += dt; const idle = calm.matches ? 0 : 1;
-    cam.x = mix(cam.x, look.x * idle + Math.sin(clock * .5) * .22 * idle, ease(4, dt)); cam.y = mix(cam.y, look.y * idle, ease(4, dt));
+    cam.x = mix(cam.x, look.x * idle + Math.sin(clock * .3) * .06 * idle, ease(4, dt)); cam.y = mix(cam.y, look.y * idle, ease(4, dt));
     if (!day.moved && idle) { drift(clock); paintDay(); }
     if (home > 0) home -= dt; for (let k = 0; k < 2; k++) step(dt / 2);
-    if (idle && (shedAt -= dt) < 0) { shedAt = mix(2.5, 5, Math.random()); shed(items[0], 1, .5); }
-    h1.style.transform = `translateX(${(-cam.x * 7).toFixed(2)}px)`; show(); gl?.render();
+    if (idle && (shedAt -= dt) < 0) { shedAt = mix(7, 12, Math.random()); shed(items[0], 1, .5); }
+    h1.style.transform = `translateX(${(-cam.x * 3).toFixed(2)}px)`; show(); gl?.render();
   });
 
   // Only the painted part of an object can be picked up, not the empty corners around it.

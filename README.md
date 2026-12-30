@@ -1,5 +1,7 @@
 # Kristina Desjardins Art
 
+Live at https://conorhews-rgb.github.io/kristina-desjardins-art/. Pushing to `main` updates it in about a minute.
+
 Static site, no build step. Run it with any web server: `python3 -m http.server 4612`
 
 - `index.html`: all text, prices and store links. Buy buttons open the matching product page on her Squarespace store, so prices here must match the store. The two oils are one of a kind: when one sells, change its `.buy` line.

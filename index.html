@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kristina Desjardins Art</title>
-<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors pick up objects cut out of her still life paintings and arrange them on a blue table, look at three paintings up close, buy them from her store and email her about custom work. White gallery look with a large serif name.">
+<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors throw around objects cut from her still life paintings on a blue table, drag a sun to change the light, spin a painted bicycle wheel, carry a lamp over sunflowers and ripple water over a seaside print, then buy from her store. White gallery look with a large serif name.">
 <meta name="description" content="Original oil paintings and archival giclée prints by Kristina Desjardins. Sunflowers, bicycles, and things found on the coast of Maine.">
 <meta property="og:title" content="Kristina Desjardins Art">
 <meta property="og:description" content="Original oil paintings and archival giclée prints.">
@@ -24,11 +24,13 @@
     <p>Fine art painter</p>
     <nav aria-label="Main"><a href="#paintings">Paintings</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
   </div>
+  <div class="sun" aria-hidden="true"></div>
   <h1>Kristina<br>Desjardins</h1>
   <!-- The still life. app.js puts the objects on the table. -->
-  <div class="stage" id="stage"><div class="table"></div></div>
+  <div class="table"></div>
+  <div class="stage" id="stage"><button id="sun-grab" type="button" aria-label="The sun. Use the arrow keys to move it and change the light."></button></div>
   <div class="ledge">
-    <p id="say" aria-live="polite">Everything here is from one of my paintings. Pick things up and arrange your own still life.</p>
+    <p id="say" aria-live="polite">Everything here is from one of my paintings. Pick things up, throw them around, or drag the sun.</p>
     <button id="reset" type="button" hidden>Put it all back</button>
   </div>
 </header>
@@ -39,12 +41,13 @@
 
     <article class="work" id="bike">
       <figure>
-        <button class="pic" type="button" data-pic="bike" aria-label="See Whimsical Blooms up close"><img src="img/bike-s.webp" width="1200" height="1200" alt="Oil painting of three cruiser bicycles parked in a row, with wicker baskets full of pink, yellow and red flowers"></button>
+        <div class="pic" data-pic="bike"><img src="img/bike-s.webp" width="1200" height="1200" alt="Oil painting of three cruiser bicycles parked in a row, with wicker baskets full of pink, yellow and red flowers"></div>
       </figure>
       <div class="info">
         <h3>Whimsical Blooms</h3>
         <p class="spec">Original oil painting<br>24 x 24 inches</p>
         <p>Three bicycles parked in a row, each with a wicker basket full of flowers.</p>
+        <p class="do"><button class="play" type="button" data-play="bike">Spin the wheel</button><button class="play" type="button" data-close="bike" aria-label="See Whimsical Blooms up close">See it up close</button></p>
         <div class="find" data-find="basket"><span>Find this in the painting</span></div>
         <p class="buy"><span>$495</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/whimsical-blooms-original-oil-painting-24x24">Buy this painting</a></p>
       </div>
@@ -52,12 +55,13 @@
 
     <article class="work flip" id="sun">
       <figure>
-        <button class="pic" type="button" data-pic="sun" aria-label="See Vibrant Sunflower and Apple up close"><img src="img/sun-s.webp" width="1200" height="1217" loading="lazy" alt="Oil painting of sunflowers in a glass vase, apples in a silver bowl and a single apple on a white cloth, against a dark background"></button>
+        <div class="pic" data-pic="sun"><img src="img/sun-s.webp" width="1200" height="1217" loading="lazy" alt="Oil painting of sunflowers in a glass vase, apples in a silver bowl and a single apple on a white cloth, against a dark background"></div>
       </figure>
       <div class="info">
         <h3>Vibrant Sunflower and Apple</h3>
         <p class="spec">Original oil painting on canvas<br>16 x 16 inches</p>
         <p>Sunflowers in cut glass, apples in a silver bowl, and one more apple out on a white cloth.</p>
+        <p class="do"><button class="play" type="button" data-play="sun">Light it up</button><button class="play" type="button" data-close="sun" aria-label="See Vibrant Sunflower and Apple up close">See it up close</button></p>
         <div class="find" data-find="sunflower apple"><span>Find these in the painting</span></div>
         <p class="buy"><span>$450</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/vibrant-sunflower-and-apple-oil-painting">Buy this painting</a></p>
       </div>
@@ -65,12 +69,13 @@
 
     <article class="work" id="sea">
       <figure class="mat">
-        <button class="pic" type="button" data-pic="sea" aria-label="See Sea Side Finds up close"><img src="img/sea-s.webp" width="1200" height="1141" loading="lazy" alt="Watercolor of a deep pink rose, a blue mussel shell, a green sea urchin and a small snail shell on weathered boards"></button>
+        <div class="pic" data-pic="sea"><img src="img/sea-s.webp" width="1200" height="1141" loading="lazy" alt="Watercolor of a deep pink rose, a blue mussel shell, a green sea urchin and a small snail shell on weathered boards"></div>
       </figure>
       <div class="info">
         <h3>Sea Side Finds</h3>
         <p class="spec">Archival giclée print of a watercolor<br>Off white mat, ready for a 16 x 16 inch frame</p>
         <p>Inspired by objects found on the island of North Haven, Maine.</p>
+        <p class="do"><button class="play" type="button" data-play="sea">Send a wave</button><button class="play" type="button" data-close="sea" aria-label="See Sea Side Finds up close">See it up close</button></p>
         <div class="find" data-find="rose mussel urchin snail"><span>Find these in the painting</span></div>
         <p class="buy"><span>$125</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/sea-side-finds-giclee-print">Buy this print</a></p>
       </div>
@@ -86,7 +91,7 @@
   </section>
 
   <section class="contact" id="contact">
-    <div class="sit"><img src="img/urchin-sh.webp" alt=""><img src="img/urchin.webp" alt=""></div>
+    <div class="sit" aria-hidden="true"><img src="img/urchin-sh.webp" alt=""><img src="img/urchin.webp" alt=""></div>
     <h2>Custom paintings</h2>
     <form id="ask">
       <label for="of">I'd like a painting of</label>
@@ -107,5 +112,6 @@
   <button type="button" id="shut">Close</button>
 </dialog>
 <script src="app.js"></script>
+<script src="paintings.js"></script>
 </body>
 </html>

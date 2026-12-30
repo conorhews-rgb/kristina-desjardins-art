@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kristina Desjardins Art</title>
-<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors throw around objects cut from her still life paintings on a blue table, drag a sun to change the light, spin a painted bicycle wheel, carry a lamp over sunflowers and ripple water over a seaside print, then buy from her store. White gallery look with a large serif name.">
+<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors throw around objects cut from her still life paintings on a blue table, drag a sun to change the light, spin a painted bicycle wheel, take apples out of a still life, put a seaside print together as a jigsaw puzzle, hang the pieces to scale on a wall, then buy from her store. White gallery look with a large serif name.">
 <meta name="description" content="Original oil paintings and archival giclée prints by Kristina Desjardins. Sunflowers, bicycles, and things found on the coast of Maine.">
 <meta property="og:title" content="Kristina Desjardins Art">
 <meta property="og:description" content="Original oil paintings and archival giclée prints.">
@@ -47,7 +47,7 @@
         <h3>Whimsical Blooms</h3>
         <p class="spec">Original oil painting<br>24 x 24 inches</p>
         <p>Three bicycles parked in a row, each with a wicker basket full of flowers.</p>
-        <p class="do"><button class="play" type="button" data-play="bike">Spin the wheel</button><button class="play" type="button" data-close="bike" aria-label="See Whimsical Blooms up close">See it up close</button></p>
+        <p class="do"><button class="play" type="button" data-play="bike">Spin the wheel</button><button class="play" type="button" data-close="bike" aria-label="See Whimsical Blooms up close">See it up close</button><button class="play" type="button" data-hang="bike" aria-label="See Whimsical Blooms hanging up">See it hanging up</button></p>
         <div class="find" data-find="basket"><span>Find this in the painting</span></div>
         <p class="buy"><span>$495</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/whimsical-blooms-original-oil-painting-24x24">Buy this painting</a></p>
       </div>
@@ -61,7 +61,7 @@
         <h3>Vibrant Sunflower and Apple</h3>
         <p class="spec">Original oil painting on canvas<br>16 x 16 inches</p>
         <p>Sunflowers in cut glass, apples in a silver bowl, and one more apple out on a white cloth.</p>
-        <p class="do"><button class="play" type="button" data-play="sun">Light it up</button><button class="play" type="button" data-close="sun" aria-label="See Vibrant Sunflower and Apple up close">See it up close</button></p>
+        <p class="do"><button class="play" type="button" data-play="sun">Take an apple</button><button class="play" type="button" id="apples-back" hidden>Put them back</button><button class="play" type="button" data-close="sun" aria-label="See Vibrant Sunflower and Apple up close">See it up close</button><button class="play" type="button" data-hang="sun" aria-label="See Vibrant Sunflower and Apple hanging up">See it hanging up</button></p>
         <div class="find" data-find="sunflower apple"><span>Find these in the painting</span></div>
         <p class="buy"><span>$450</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/vibrant-sunflower-and-apple-oil-painting">Buy this painting</a></p>
       </div>
@@ -75,11 +75,26 @@
         <h3>Sea Side Finds</h3>
         <p class="spec">Archival giclée print of a watercolor<br>Off white mat, ready for a 16 x 16 inch frame</p>
         <p>Inspired by objects found on the island of North Haven, Maine.</p>
-        <p class="do"><button class="play" type="button" data-play="sea">Send a wave</button><button class="play" type="button" data-close="sea" aria-label="See Sea Side Finds up close">See it up close</button></p>
+        <p class="do"><button class="play" type="button" data-play="sea">Make it a puzzle</button><button class="play" type="button" data-close="sea" aria-label="See Sea Side Finds up close">See it up close</button><button class="play" type="button" data-hang="sea" aria-label="See Sea Side Finds hanging up">See it hanging up</button></p>
+        <p id="pieces" aria-live="polite"></p>
         <div class="find" data-find="rose mussel urchin snail"><span>Find these in the painting</span></div>
         <p class="buy"><span>$125</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/sea-side-finds-giclee-print">Buy this print</a></p>
       </div>
     </article>
+  </section>
+
+  <section class="wall" id="wall">
+    <h2>See them on a wall</h2>
+    <p>The room is drawn to scale, so this is how big each one really looks above a six foot table. Drag them to move them.</p>
+    <div class="room"><svg id="room" role="group" aria-label="A wall with paintings on it, above a blue table"></svg></div>
+    <div class="set">
+      <fieldset><legend>Hang</legend><div class="row" id="hang"></div></fieldset>
+      <fieldset><legend>Frame</legend><div class="row" id="frames"></div></fieldset>
+      <fieldset><legend>Wall</legend><div class="row" id="walls"></div></fieldset>
+      <fieldset><legend>Your room</legend><div class="row"><input id="photo" type="file" accept="image/*"><label class="play" for="photo">Use my photo</label><button class="play" type="button" id="drawn" hidden>Back to the drawn room</button></div>
+        <label id="sizer" hidden>Size <input id="size" type="range" min="40" max="300" value="100"></label></fieldset>
+    </div>
+    <p class="small">The frames are only here to help you picture it. A photo you add stays on your device.</p>
   </section>
 
   <section class="about" id="about">
@@ -113,5 +128,6 @@
 </dialog>
 <script src="app.js"></script>
 <script src="paintings.js"></script>
+<script src="wall.js"></script>
 </body>
 </html>

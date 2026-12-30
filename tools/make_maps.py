@@ -1,9 +1,9 @@
-"""Extra maps that let the page move and light the paintings. Run after make_assets.py.
+"""Extra maps that light the objects on the table and spin the bicycle wheel. Run after make_assets.py.
 
   python3 tools/make_maps.py img
 
 <object>-n.webp   surface of each cut-out: slope left/right, slope up/down, height
-<painting>-m.webp how near each part of the painting is (red), what sways (green), what sits in front of the wheel (blue)
+bike-m.webp       what sits in front of the wheel (blue; red and green are unused)
 wheel.webp        the inside of the yellow bicycle's wheel with the spokes painted out
 petals.webp       four loose petals cut from her flowers
 """
@@ -73,28 +73,9 @@ x0, y0, x1, y1 = 880, 1420, 1880, 2200
 clean = cv2.inpaint(bike[y0:y1, x0:x1], m[y0:y1, x0:x1], 7, cv2.INPAINT_TELEA)
 save('wheel', clean, 84)
 
-sun = load('sun')[..., :3]; sh = sun.shape; Y = np.linspace(0, 1, sh[0], dtype='float32')[:, None] * np.ones(sh[1], 'float32')
-d = np.full(sh[:2], .05, 'float32'); d = lay(d, (Y > .57).astype('float32'), .4)
-circ = lambda c, r: cv2.circle(np.zeros(sh[:2], 'float32'), c, r, 1.0, -1)
-d = lay(d, poly(sh, [(1380, 330), (1830, 330), (1810, 1500), (1450, 1500)]), .25)
-for c, r in (((1190, 330), 400), ((2060, 380), 470), ((1620, 120), 200)): d = lay(d, circ(c, r), .38)
-d = lay(d, poly(sh, [(140, 1130), (240, 760), (560, 660), (840, 620), (1100, 760), (1440, 680), (1700, 850), (1560, 1180), (1380, 1580), (1250, 1850), (760, 1850), (640, 1650), (300, 1300)]), .58)
-d = lay(d, poly(sh, [(800, 1880), (1500, 1650), (2380, 1550), (2300, 1950), (2050, 2290), (1500, 2180)]), .66)
-d = lay(d, circ((1810, 1590), 310), .85); d = lay(d, circ((290, 1870), 720), 1.)
-maps('sun', d)
-
-sea = load('sea')[..., :3]; sh = sea.shape; Y = np.linspace(0, 1, sh[0], dtype='float32')[:, None] * np.ones(sh[1], 'float32')
-d = np.full(sh[:2], .05, 'float32'); d = lay(d, poly(sh, [(0, 1050), (680, 470), (1839, 0), (1839, 1749), (0, 1749)]), 1) * (.3 + .3 * Y)
-box = dict(rose=(46.63, 5.83, .85), urchin=(61.85, 38.34, .95), mussel=(44.62, 44.97, .8), snail=(56.63, 72.91, .8))
-import re
-js = open(D + '/../app.js').read()
-for n, v in box.items():
-    b = [float(x) / 100 for x in re.search(rf'\n  {n}: .*?box: \[(.*?)\]', js)[1].split(',')]
-    x, y, w, h = (round(b[i] * sh[1 - i % 2]) for i in range(4)); a = cv2.resize(load(n)[..., 3], (w, h)) / 255.
-    f = np.zeros(sh[:2], 'float32'); r = f[y:y + h, x:x + w]; r[:] = a[:r.shape[0], :r.shape[1]]; d = lay(d, f, v[2])
-maps('sea', d)
 
 # ---- petals ----
+sea = load('sea')[..., :3]
 spots = [(sea, 1000, 560, 110, -8), (sea, 1222, 560, 104, 10), (bike, 600, 900, 130, 0), (bike, 640, 1000, 130, 30)]
 atlas = np.zeros((128, 512, 4), 'uint8')
 for i, (im, x, y, s, turn) in enumerate(spots):

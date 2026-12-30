@@ -1,6 +1,14 @@
-// What each painting does when you play with it. Uses the helpers at the top of app.js.
-// Left alone, every canvas shows the painting exactly as she painted it. Moving the mouse over a painting
-// must never bend it: only clicking, dragging or the buttons may change its shape. The lamp only changes brightness.
+// What you can do with each painting. Uses the helpers at the top of app.js.
+// House rule: nothing bends, tints or lights a painting. Left alone, each one looks exactly as she painted it.
+
+// The frame swings flat as it scrolls into view.
+for (const fig of document.querySelectorAll('.work figure')) {
+  const side = fig.closest('.flip') ? -1 : 1;
+  whileSeen(fig, () => {
+    const r = fig.parentElement.getBoundingClientRect(), off = calm.matches ? 0 : clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1, 1), far = Math.sign(off) * Math.max(0, Math.abs(off) - .12);
+    fig.style.transform = `perspective(1500px) rotateX(${(far * -2).toFixed(2)}deg) rotateY(${(far * 5 * side).toFixed(2)}deg)`;
+  });
+}
 
 const VS = `in vec2 a;out vec2 q;void main(){q=vec2(a.x,1.-a.y);gl_Position=vec4(a*2.-1.,0,1);}`;
 const HEAD = `in vec2 q;out vec4 o;uniform sampler2D C,M;uniform vec2 P;uniform float t;`;
@@ -15,14 +23,7 @@ async function painting(id, frag, extra, setup) {
   pic.addEventListener('pointerdown', e => { put(e); s.down = true; s.over = true; s.press?.(e); });
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (s.down) { s.down = false; s.release?.(e); if (e.pointerType !== 'mouse') s.over = false; } });
 
-  // The frame swings flat as it scrolls into view.
-  const side = pic.closest('.flip') ? -1 : 1;
-  const lean = () => {
-    const r = fig.parentElement.getBoundingClientRect(), off = calm.matches ? 0 : clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1, 1), far = Math.sign(off) * Math.max(0, Math.abs(off) - .12);
-    fig.style.transform = `perspective(1500px) rotateX(${(far * -2).toFixed(2)}deg) rotateY(${(far * 5 * side).toFixed(2)}deg)`;
-    fig.style.boxShadow = '14px 18px 34px -8px #14211f4d,2px 3px 6px #14211f33';
-  };
-  if (!g) { whileSeen(fig, lean); return; }
+  if (!g) return;
   const names = [`${id}-s`, ...extra], im = await Promise.all(names.map(n => loadImg(`img/${n}.webp`)));
   const p = GL.prog(g, VS, HEAD + frag); GL.quad(g); g.useProgram(p.p); s.u = p.u;
   // Upload everything before assigning slots, because uploading takes over the current slot.
@@ -30,7 +31,7 @@ async function painting(id, frag, extra, setup) {
   setup(s); c.className = 'live'; $('img', pic).after(c);
   c.addEventListener('webglcontextlost', () => c.remove());
   whileSeen(fig, dt => {
-    s.t += dt; lean();
+    s.t += dt;
     // hold still while an object is lit up, so the highlight lines up
     s.still = pic.classList.contains('lit') || calm.matches;
     s.frame(dt); GL.fit(c, g, 1.75); g.useProgram(p.p);
@@ -66,58 +67,109 @@ painting('bike', `uniform sampler2D W;uniform float B,S,A;
   s.uniforms = () => { const { g, u } = s; g.uniform1f(u.B, s.blur); g.uniform1f(u.S, show < .004 ? 0 : show); g.uniform1f(u.A, ang); };
 }).catch(failed);
 
-/* ---------- Vibrant Sunflower and Apple: you carry the light ---------- */
-painting('sun', `uniform float D;
-  float l(vec2 p){return dot(textureLod(C,p,1.2).rgb,vec3(.33));}
-  void main(){vec2 p=q;vec3 c=texture(C,p).rgb;
-    if(D>.001){vec2 a=vec2(.0022,0);vec2 n=vec2(l(p-a.xy)-l(p+a.xy),l(p-a.yx)-l(p+a.yx));vec2 d=P-q;float r=dot(d,d),z=exp(-r*7.5),e=dot(n,normalize(d+1e-4));
-      vec3 lit=c*(vec3(.23,.25,.34)+z*vec3(1.22,1.0,.74))*(1.+clamp(e*5.,-.3,.6)*z)+vec3(1.,.8,.45)*pow(clamp(e*2.6,0.,1.),2.)*z*.35;c=mix(c,lit,D);}
-    o=vec4(c,1);}`, [], s => {
-  let auto = 0, dark = 0;
-  $('[data-play=sun]').onclick = () => { auto = 7; };
-  s.frame = dt => {
-    if (auto > 0 && !s.over) { auto -= dt; const a = (7 - auto) * 1.15 - 2.4; s.x = .5 + Math.cos(a) * .42; s.y = .48 + Math.sin(a * 1.3) * .36; }
-    const lamp = !s.still && (s.over || auto > 0); dark = mix(dark, lamp ? .86 : 0, ease(lamp ? 4 : 2.4, dt));
-  };
-  s.uniforms = () => s.g.uniform1f(s.u.D, dark < .004 ? 0 : dark);
-}).catch(failed);
+/* ---------- Vibrant Sunflower and Apple: take apples out of the painting ---------- */
+{
+  const work = $('#sun'), fig = $('figure', work), pic = $('.pic', work), take = $('[data-play=sun]'), back = $('#apples-back');
+  // where the apples are in the painting: across, down, radius, as parts of its width and height
+  const IN = [[.757, .657, .133], [.605, .378, .107], [.243, .392, .145], [.487, .447, .09], [.39, .325, .09]];
+  const shelf = document.createElement('div'); shelf.className = 'shelf'; shelf.setAttribute('aria-hidden', 'true'); work.append(shelf);
+  const all = []; let turn = 0, held = null, L = 0, R = 0, F = 0, W = 0;
+  const measure = () => { const w = fig.offsetWidth; shelf.style.left = fig.offsetLeft - 14 + 'px'; shelf.style.width = w + 28 + 'px'; shelf.style.top = Math.round(fig.offsetTop + fig.offsetHeight + w * .2) + 'px'; if (w === W && F === shelf.offsetTop) return; const k = W ? w / W : 1, l = fig.offsetLeft, f = shelf.offsetTop; for (const b of all) { b.x = l + (b.x - L) * k; b.y = f + (b.y - F) * k; b.r *= k; } L = l; R = l + w; F = f; W = w; };
+  const spot = n => { const [x, y] = IN[n]; return [L + x * W, fig.offsetTop + y * pic.offsetHeight]; };
+  function add(n, x, y) {
+    const el = new Image(), sh = document.createElement('i'), size = [1, .92, 1.06, .88, .95][n]; el.src = 'img/apple.webp'; el.alt = ''; el.draggable = false; el.className = 'apple'; sh.className = 'under'; work.append(sh, el);
+    const b = { n, el, sh, x, y, r: W * .079 * size, vx: 0, vy: 0, a: 0, grow: 1, home: 0 }; all.push(b); el.style.width = sh.style.width = b.r * 2.12 + 'px';
+    el.onpointerdown = e => { if (e.button || b.home) return; el.setPointerCapture(e.pointerId); const q = work.getBoundingClientRect(); held = { b, dx: b.x - (e.clientX - q.left), dy: b.y - (e.clientY - q.top), x: b.x, y: b.y }; el.classList.add('held'); e.preventDefault(); };
+    el.onpointermove = e => { if (held?.b === b) { const q = work.getBoundingClientRect(); held.x = e.clientX - q.left + held.dx; held.y = e.clientY - q.top + held.dy; } };
+    el.onpointerup = el.onpointercancel = () => { if (held?.b === b) held = null; el.classList.remove('held'); };
+    return b;
+  }
+  const extras = () => all.filter(b => !b.keep && !b.home);
+  function pick(n) {
+    measure(); const [x, y] = spot(n), b = add(n, x, y); b.grow = IN[n][2] * W / b.r;      // it leaves the painting at its painted size
+    b.vx = (Math.random() - .5) * 320; b.vy = calm.matches ? 0 : -430; if (calm.matches) b.y = F - b.r;
+    if (extras().length > 12) extras()[0].home = 1e-4; back.hidden = false;
+  }
+  take.onclick = () => pick(turn++ % IN.length);
+  back.onclick = () => { extras().forEach((b, k) => b.home = 1e-4 - k * .05); back.hidden = true; };
+  const hit = e => { const q = pic.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height; return IN.findIndex(([cx, cy, cr]) => Math.hypot(x - cx, y - cy) < cr); };
+  pic.addEventListener('pointermove', e => { pic.style.cursor = hit(e) < 0 ? '' : 'pointer'; });
+  pic.addEventListener('click', e => { const n = hit(e); if (n >= 0) pick(n); });
 
-/* ---------- Sea Side Finds: a layer of clear water that ripples, and waves that wash over ---------- */
-painting('sea', `uniform sampler2D W;uniform float F,G,Q;
-  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-  float web(vec2 p){float a=0.;for(int i=0;i<3;i++){p+=vec2(sin(p.y*1.7+t*.5),cos(p.x*1.5-t*.42))*.7;a+=1./(1.+22.*abs(sin(p.x+cos(p.y*1.3))));p=p*1.35+3.1;}return a/3.;}
-  void main(){vec2 w=texture(W,q).rg;w/=1.+length(w)*1.4;float s=(q.x+(1.-q.y))*.5+(n(vec2((q.x-q.y)*4.,t*.12))-.5)*.13+(n(q*17.+t*.2)-.5)*.022;
-    float wet=smoothstep(F,F-.05,s),ahead=F-s;
-    vec2 p=q+(w*.032+wet*G*.0018*vec2(sin(q.y*30.+t*2.6),cos(q.x*26.+t*2.2)))*Q;vec3 c=texture(C,p).rgb;
-    float up=dot(w,vec2(-.6,-.8));c+=vec3(.82,.95,1.)*(smoothstep(.03,.4,up)*.38-smoothstep(.03,.4,-up)*.2)*Q;
-    float u=web(q*8.+w*3.);c+=vec3(.6,.85,.9)*u*u*wet*G*.32*Q;
-    c=mix(c,c*vec3(.74,.96,1.)+vec3(.0,.035,.05),wet*G*.8*Q);
-    vec2 z=q*15.+w*5.+vec2(n(q*9.+t*.25),n(q*9.+7.-t*.2))*1.6;float f1=n(z),f2=n(z*2.1+4.),lace=max(smoothstep(.84,.97,1.-abs(2.*f1-1.)),.75*smoothstep(.86,.98,1.-abs(2.*f2-1.)));
-    float edge=smoothstep(-.003,.004,ahead)*smoothstep(.034+.03*f2,.006,ahead),tail=smoothstep(0.,.02,ahead)*exp(-max(ahead,0.)*6.)*lace;
-    c=mix(c,vec3(.97,1.,.99),clamp(edge*(.62+.3*f1)+tail*.3,0.,.93)*G*Q);
-    o=vec4(c,1);}`, [], s => {
-  const X = 150, Y = 143, { g } = s; let a = new Float32Array(X * Y), b = new Float32Array(X * Y), wave = -1, q = 0; const nrm = new Float32Array(X * Y * 2);
-  const wt = g.createTexture(); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, wt);
-  for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v);
-  g.texImage2D(g.TEXTURE_2D, 0, g.RG16F, X, Y, 0, g.RG, g.FLOAT, nrm);
-  const poke = (x, y, r, f) => { const cx = x * X, cy = y * Y; for (let j = Math.max(1, cy - r | 0); j < Math.min(Y - 1, cy + r + 1); j++) for (let i = Math.max(1, cx - r | 0); i < Math.min(X - 1, cx + r + 1); i++) { const d = Math.hypot(i - cx, j - cy) / r; if (d < 1) a[j * X + i] -= f * (1 - d * d); } };
-  s.press = () => poke(s.x, s.y, 6, .8);
-  $('[data-play=sea]').onclick = () => { wave = 0; };
-  let due = 0, front = -.3, amount = 0;
-  s.frame = dt => {
-    q = mix(q, s.still ? 0 : 1, ease(6, dt));
-    if (wave >= 0) {                                     // in fast, a pause, then it drains away
-      wave += dt; const inn = clamp(wave / 2.6), out = clamp((wave - 3.2) / 4.6); front = -.12 + (1 - (1 - inn) ** 2.4) * 1.0 - out * out * (3 - 2 * out) * 1.05; amount = clamp(wave * 3) * clamp((7.9 - wave) * 1.4);
-      if (inn < 1) for (let k = 0; k < 3; k++) { const m = Math.random() * 2 - 1, x = front + m * .5, y = 1 - front + m * .5; if (x > 0 && x < 1 && y > 0 && y < 1) poke(x, y, 5, .16); }
-      if (wave > 7.9) { wave = -1; amount = 0; front = -.3; }
+  function step(dt) {
+    for (const b of all) {
+      if (b.home) continue;
+      if (held?.b === b) { const k = 1 - Math.exp(-26 * dt), nx = clamp(mix(b.x, held.x, k), L + b.r, R - b.r), ny = Math.min(mix(b.y, held.y, k), F - b.r); b.vx = clamp((nx - b.x) / dt, -1500, 1500); b.vy = clamp((ny - b.y) / dt, -1200, 1200); b.x = nx; b.y = ny; continue; }
+      b.vy += 2400 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.y > F - b.r) { b.y = F - b.r; b.vy = b.vy > 90 ? b.vy * -.38 : 0; b.vx *= Math.exp(-1.5 * dt); if (Math.abs(b.vx) < 3) b.vx = 0; b.a += b.vx * dt / b.r; } else b.a += b.vx * dt / b.r * .6;
+      if (b.x < L + b.r) { b.x = L + b.r; b.vx = Math.abs(b.vx) * .5; } if (b.x > R - b.r) { b.x = R - b.r; b.vx = -Math.abs(b.vx) * .5; }
     }
-    due = Math.min(due + dt * 120, 5); for (; due >= 1; due--) { for (let j = 1; j < Y - 1; j++) for (let i = 1, n = j * X + 1; i < X - 1; i++, n++) b[n] = ((a[n - 1] + a[n + 1] + a[n - X] + a[n + X]) * .5 - b[n]) * .985; [a, b] = [b, a]; }
-    for (let j = 1; j < Y - 1; j++) for (let i = 1, n = j * X + 1; i < X - 1; i++, n++) { nrm[n * 2] = a[n + 1] - a[n - 1]; nrm[n * 2 + 1] = a[n + X] - a[n - X]; }
-    g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, wt); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, X, Y, g.RG, g.FLOAT, nrm);
-  };
-  s.uniforms = () => { g.uniform1i(s.u.W, 2); g.uniform1f(s.u.F, front); g.uniform1f(s.u.G, amount); g.uniform1f(s.u.Q, q); };
-}).catch(failed);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const p = all[i], q = all[j]; if (p.home || q.home) continue;
+      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, gap = p.r + q.r - d; if (gap <= 0) continue;
+      const nx = dx / d, ny = dy / d, wp = held?.b === p ? 0 : 1, wq = held?.b === q ? 0 : 1, w = wp + wq || 1, v = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+      p.x -= nx * gap * wp / w; p.y -= ny * gap * wp / w; q.x += nx * gap * wq / w; q.y += ny * gap * wq / w;
+      if (v < 0) { const f = -(1 + (v < -80 ? .3 : 0)) * v / w; p.vx -= nx * f * wp; p.vy -= ny * f * wp; q.vx += nx * f * wq; q.vy += ny * f * wq; }
+    }
+    for (const b of all) if (!b.home) { b.x = clamp(b.x, L + b.r, R - b.r); b.y = Math.min(b.y, F - b.r); }
+  }
+  // Two are out on the shelf already, so you can tell they come loose.
+  measure(); for (const [n, x] of [[0, .16], [1, .31]]) { const b = add(n, L + W * x, 0); b.y = F - b.r; b.a = n ? .5 : -.12; b.keep = true; }
+  whileSeen(work, dt => {
+    measure(); for (let k = 0; k < 4; k++) step(Math.max(dt, .001) / 4);
+    for (let i = all.length - 1; i >= 0; i--) {
+      const b = all[i]; let { x, y, a } = b, s = b.grow = mix(b.grow, 1, ease(5, dt));
+      if (b.home) {                                        // back into the painting it goes
+        b.home += dt / .7; const t = clamp(b.home), k = t * t * (3 - 2 * t), [hx, hy] = spot(b.n); x = mix(x, hx, k); y = mix(y, hy, k) - Math.sin(k * Math.PI) * 60; s = mix(1, IN[b.n][2] * W / b.r, k); a = mix(a, Math.round(a / 6.2832) * 6.2832, k); b.el.style.opacity = clamp((1 - t) * 6);
+        if (b.home >= 1) { b.el.remove(); b.sh.remove(); all.splice(i, 1); continue; }
+      }
+      const w = b.r * 2.12, up = clamp((F - b.r - y) / (W * .5)); b.el.style.width = w + 'px'; b.el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - w / 2.2).toFixed(1)}px) rotate(${a.toFixed(3)}rad) scale(${s.toFixed(3)})`;
+      b.sh.style.width = w + 'px'; b.sh.style.opacity = b.home ? 0 : (1 - up) * .5; b.sh.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${F - 5}px) scaleX(${(.72 + up * .5).toFixed(2)})`;
+    }
+  });
+}
+
+/* ---------- Sea Side Finds: a jigsaw puzzle ---------- */
+{
+  const fig = $('#sea figure'), pic = $('.pic', fig), go = $('[data-play=sea]'), note = $('#pieces'), C = 4, N = 3, IW = 1200, IH = 1141, w = IW / C, h = IH / N, pad = 108;
+  let box = null, bits = [], z = 10; const label = go.textContent;
+  // One edge from a to b with a knob on it. s is which way the knob points.
+  const edge = (a, b, s) => { const dx = b[0] - a[0], dy = b[1] - a[1]; return [[0, 0], [.2, 0], [.5, -.1], [.4, .1], [.3, .3], [.7, .3], [.6, .1], [.5, -.1], [.8, 0], [1, 0]].map(([t, n]) => [a[0] + dx * t - dy * n * s, a[1] + dy * t + dx * n * s]); };
+  function cutUp(img) {
+    const sg = () => Math.random() < .5 ? -1 : 1, across = [], down = [];
+    for (let y = 0; y <= N; y++) for (let x = 0; x <= C; x++) { across[y * 9 + x] = y % N ? sg() : 0; down[y * 9 + x] = x % C ? sg() : 0; }
+    const line = (g, pts, flip) => { if (flip) pts = pts.slice().reverse(); for (let i = 1; i < 10; i += 3) g.bezierCurveTo(...pts[i], ...pts[i + 1], ...pts[i + 2]); };
+    const straight = (a, b, s) => s ? edge(a, b, s) : Array.from({ length: 10 }, (_, i) => [mix(a[0], b[0], i / 9), mix(a[1], b[1], i / 9)]);
+    for (let y = 0; y < N; y++) for (let x = 0; x < C; x++) {
+      const c = document.createElement('canvas'), g = c.getContext('2d'), p = (i, j) => [(x + i) * w, (y + j) * h]; c.width = w + pad * 2; c.height = h + pad * 2; g.translate(pad - x * w, pad - y * h);
+      g.beginPath(); g.moveTo(...p(0, 0)); line(g, straight(p(0, 0), p(1, 0), across[y * 9 + x])); line(g, straight(p(1, 0), p(1, 1), down[y * 9 + x + 1])); line(g, straight(p(0, 1), p(1, 1), across[(y + 1) * 9 + x]), true); line(g, straight(p(0, 0), p(0, 1), down[y * 9 + x]), true); g.closePath();
+      g.save(); g.shadowColor = '#14211f80'; g.shadowBlur = 12; g.shadowOffsetX = 4; g.shadowOffsetY = 6; g.fill(); g.restore();
+      g.save(); g.clip(); g.drawImage(img, 0, 0, IW, IH); g.lineWidth = 5; g.strokeStyle = '#ffffff70'; g.translate(1.5, 1.5); g.stroke(); g.translate(-3, -3); g.lineWidth = 4; g.strokeStyle = '#0b141380'; g.stroke(); g.restore();
+      c.className = 'bit'; c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', `Puzzle piece, row ${y + 1}, column ${x + 1}. Press Enter to put it in place.`);
+      c.style.width = c.width / IW * 100 + '%'; bits.push({ c, hx: (x * w - pad) / IW, hy: (y * h - pad) / IH, x: 0, y: 0, a: 0, in: true }); box.append(c);
+    }
+  }
+  const put = b => { b.c.style.left = (b.hx + b.x) * 100 + '%'; b.c.style.top = (b.hy + b.y) * 100 + '%'; b.c.style.transform = `rotate(${b.a}deg)`; };
+  const count = () => { const n = bits.filter(b => b.in).length; note.textContent = n === bits.length ? 'You finished the puzzle.' : `${n} of ${bits.length} in place. Drag the pieces.`; if (n === bits.length) close(); };
+  const seat = b => { b.x = b.y = b.a = 0; b.in = true; b.c.tabIndex = -1; b.c.style.zIndex = 1; b.c.classList.add('glide', 'in'); put(b); };
+  function close(now) { const old = box; if (!old) return; box = null; bits = []; go.textContent = label; if (now) { old.remove(); note.textContent = ''; } else { setTimeout(() => old.classList.add('done'), 420); setTimeout(() => old.remove(), 1100); } }
+  function open() {
+    box = document.createElement('div'); box.className = 'puzzle'; cutUp($('img', pic)); bits.forEach(put); fig.append(box); go.textContent = 'Solve it for me';
+    // Scatter over the picture and its mat, one piece to each part. These shifts never land a piece on its own place.
+    const n = bits.length, shift = [1, 2, 3, 5, 6, 7, 9, 10, 11][Math.floor(Math.random() * 9)], reach = [1.2, 1.18]; void box.offsetWidth;
+    bits.forEach((b, i) => { const k = (i * 5 + shift) % n, gx = k % C, gy = k / C | 0; let tx = ((gx + .5) / C - .5) * reach[0] + .5, ty = ((gy + .5) / N - .5) * reach[1] + .5; tx += (Math.random() - .5) * .07; ty += (Math.random() - .5) * .07;
+      b.x = tx - b.hx - (w / 2 + pad) / IW; b.y = ty - b.hy - (h / 2 + pad) / IH; b.a = Math.round((Math.random() - .5) * 16); b.in = false; b.c.style.zIndex = ++z; b.c.classList.add('glide'); b.c.style.transitionDelay = i * 22 + 'ms'; put(b); });
+    setTimeout(() => bits.forEach(b => b.c.style.transitionDelay = ''), 900); count();
+    let g = null; const at = e => { const r = box.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    // The canvases overlap at their clear edges, so pick the piece whose middle is nearest.
+    box.onpointerdown = e => { if (e.button) return; const [x, y] = at(e), near = bits.filter(b => !b.in).map(b => ({ b, d: Math.max(Math.abs(x - b.hx - b.x - (w / 2 + pad) / IW) * C, Math.abs(y - b.hy - b.y - (h / 2 + pad) / IH) * N) })).filter(o => o.d < .56).sort((p, q) => q.b.c.style.zIndex - p.b.c.style.zIndex)[0]; if (!near) return; const { b } = near; e.preventDefault(); box.setPointerCapture(e.pointerId); g = { b, dx: b.x - x, dy: b.y - y }; b.a = 0; b.c.style.zIndex = ++z; b.c.classList.remove('glide'); b.c.classList.add('held'); put(b); };
+    box.onpointermove = e => { if (!g) return; const [x, y] = at(e); g.b.x = clamp(x + g.dx, -g.b.hx - .3, 1.02 - g.b.hx - w / IW); g.b.y = clamp(y + g.dy, -g.b.hy - .3, 1.02 - g.b.hy - h / IH); put(g.b); };
+    box.onpointerup = box.onpointercancel = () => { if (!g) return; const { b } = g; g = null; b.c.classList.remove('held'); if (Math.hypot(b.x * C, b.y * N) < .34) { seat(b); count(); } };
+    box.onkeydown = e => { const b = bits.find(b => b.c === e.target); if (!b || b.in || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const next = bits.find(o => !o.in && o !== b); seat(b); (next?.c || go).focus(); count(); };
+  }
+  go.onclick = () => { if (!box) return open(); bits.forEach((b, i) => { b.c.style.transitionDelay = i * 30 + 'ms'; seat(b); }); note.textContent = ''; close(); };
+  addEventListener('find', e => { if (e.detail === 'sea') close(true); });   // finding a shell needs the whole picture
+}
 
 /* ---------- small things further down ---------- */
 { // her words come up to full ink as you reach them

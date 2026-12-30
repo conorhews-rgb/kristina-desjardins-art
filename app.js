@@ -328,7 +328,7 @@ function fly(id) {
 /* ---------- find an object in its painting ---------- */
 const spots = {};
 function light(id, on = true) {
-  const { pic } = OBJ[id];
+  const { pic } = OBJ[id]; dispatchEvent(new CustomEvent('find', { detail: pic }));
   for (const k in spots) if (OBJ[k].pic === pic) {
     const yes = on && k === id;
     spots[k].im.classList.toggle('on', yes); spots[k].b.setAttribute('aria-pressed', yes);

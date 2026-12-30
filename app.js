@@ -75,7 +75,7 @@ const table = (() => {
   });
   stage.prepend(canvas);
   let W = 0, H, T, u, small, gl = null, hold = null, clock = 0, home = 0, touched = false;
-  const cam = { x: 0, y: 0 }, day = { x: 0, y: 0, r: 60, e: 1, moved: false };
+  const cam = { x: 0 }, day = { x: 0, y: 0, r: 60, e: 1, moved: false };
 
   const place = i => { const [a, b] = small ? i.o.phone : i.o.at; return [i.fixed ? i.w * .3 : a * W, i.fixed ? H + 8 : T + b * (H - T)]; };
   const near = y => clamp((y - T) / (H - T));
@@ -191,9 +191,9 @@ const table = (() => {
     const g = GL.open(canvas); if (!g) return;
     const vs = `in vec2 a;uniform vec2 R,O,X,Y;uniform float M;out vec2 q;void main(){vec2 k=mix(vec2(-M),vec2(1.+M),a);q=vec2(k.x,1.-k.y);vec2 p=(O+k.x*X+k.y*Y)/R*2.-1.;gl_Position=vec4(p.x,-p.y,0,1);}`;
     // Slide each point of the picture by how far it sticks out, so the object seems to turn, then light its surface.
-    const sprite = GL.prog(g, vs, `in vec2 q;out vec4 o;uniform sampler2D C,N;uniform vec2 V;uniform vec3 L,K,S;uniform float A,G,D;
+    const sprite = GL.prog(g, vs, `in vec2 q;out vec4 o;uniform sampler2D C,N;uniform vec3 L,K,S;uniform float A,G,D;
       float ht(vec2 p){return texture(N,clamp(p,0.,1.)).b;}
-      void main(){vec2 p=q;for(int i=0;i<5;i++)p=q-V*(ht(p)-.35);
+      void main(){vec2 p=q;
       if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)discard;vec4 c=texture(C,p);if(c.a<.004)discard;
       vec3 n=texture(N,p).rgb*2.-1.;n.xy=vec2(n.x*cos(A)-n.y*sin(A),n.x*sin(A)+n.y*cos(A));n.z=sqrt(max(.04,1.-dot(n.xy,n.xy)));
       float d=max(0.,dot(n,L)),s=pow(max(0.,dot(n,normalize(L+vec3(0,0,1)))),36.)*G;
@@ -238,9 +238,9 @@ const table = (() => {
         const x = seenX(i), y = i.y - i.z, c = Math.cos(i.a), s = Math.sin(i.a), pv = i.o.round ? .5 : .04, X = [i.w * c, i.w * s], Y = [i.h * s, -i.h * c];
         const px = x, py = y - i.h * pv;                 // turn round things about their middle, the rest about their foot
         let lx = (day.x - x) / (W * .42), ly = (day.y - (y - i.h * .5)) / (H * .5), lz = .62; if (night > 0) { lx = mix(lx, -.5, night); ly = mix(ly, -.8, night); }
-        const n = Math.hypot(lx, ly, lz), seen = [clamp(cam.x * .7 + (x / W - .5) * .5 - i.vx * .0002, -1, 1), clamp(cam.y * .5 - .1, -1, 1)];
+        const n = Math.hypot(lx, ly, lz);
         g.useProgram(sprite.p); g.uniform1i(sprite.u.C, 0); g.uniform1i(sprite.u.N, 1); GL.use(g, 0, i.tc); GL.use(g, 1, i.tn);
-        g.uniform2f(sprite.u.V, (seen[0] * c + seen[1] * s) * .045, (seen[1] * c - seen[0] * s) * .045); g.uniform3f(sprite.u.L, lx / n, ly / n, lz / n);
+        g.uniform3f(sprite.u.L, lx / n, ly / n, lz / n);
         g.uniform3f(sprite.u.K, ...sky.light); g.uniform3f(sprite.u.S, ...sky.shade); g.uniform1f(sprite.u.A, i.a); g.uniform1f(sprite.u.G, i.o.gloss); g.uniform1f(sprite.u.D, 1);
         box(sprite, px - X[0] / 2 - Y[0] * pv, py - X[1] / 2 - Y[1] * pv, ...X, ...Y, .08); go();
       }
@@ -254,7 +254,7 @@ const table = (() => {
   let shedAt = 3;
   whileSeen(hero, (dt, t) => {
     clock += dt; const idle = calm.matches ? 0 : 1;
-    cam.x = mix(cam.x, look.x * idle + Math.sin(clock * .3) * .06 * idle, ease(4, dt)); cam.y = mix(cam.y, look.y * idle, ease(4, dt));
+    cam.x = mix(cam.x, look.x * idle + Math.sin(clock * .3) * .06 * idle, ease(4, dt));
     if (!day.moved && idle) { drift(clock); paintDay(); }
     if (home > 0) home -= dt; for (let k = 0; k < 2; k++) step(dt / 2);
     if (idle && (shedAt -= dt) < 0) { shedAt = mix(7, 12, Math.random()); shed(items[0], 1, .5); }

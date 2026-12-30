@@ -67,66 +67,38 @@ painting('bike', `uniform sampler2D W;uniform float B,S,A;
   s.uniforms = () => { const { g, u } = s; g.uniform1f(u.B, s.blur); g.uniform1f(u.S, show < .004 ? 0 : show); g.uniform1f(u.A, ang); };
 }).catch(failed);
 
-/* ---------- Vibrant Sunflower and Apple: take apples out of the painting ---------- */
+/* ---------- Vibrant Sunflower and Apple: find the small details ---------- */
 {
-  const work = $('#sun'), fig = $('figure', work), pic = $('.pic', work), take = $('[data-play=sun]'), back = $('#apples-back');
-  // where the apples are in the painting: across, down, radius, as parts of its width and height
-  const IN = [[.757, .657, .133], [.605, .378, .107], [.243, .392, .145], [.487, .447, .09], [.39, .325, .09]];
-  const shelf = document.createElement('div'); shelf.className = 'shelf'; shelf.setAttribute('aria-hidden', 'true'); work.append(shelf);
-  const all = []; let turn = 0, held = null, L = 0, R = 0, F = 0, W = 0;
-  const measure = () => { const w = fig.offsetWidth; shelf.style.left = fig.offsetLeft - 14 + 'px'; shelf.style.width = w + 28 + 'px'; shelf.style.top = Math.round(fig.offsetTop + fig.offsetHeight + w * .2) + 'px'; if (w === W && F === shelf.offsetTop) return; const k = W ? w / W : 1, l = fig.offsetLeft, f = shelf.offsetTop; for (const b of all) { b.x = l + (b.x - L) * k; b.y = f + (b.y - F) * k; b.r *= k; } L = l; R = l + w; F = f; W = w; };
-  const spot = n => { const [x, y] = IN[n]; return [L + x * W, fig.offsetTop + y * pic.offsetHeight]; };
-  function add(n, x, y) {
-    const el = new Image(), sh = document.createElement('i'), size = [1, .92, 1.06, .88, .95][n]; el.src = 'img/apple.webp'; el.alt = ''; el.draggable = false; el.className = 'apple'; sh.className = 'under'; work.append(sh, el);
-    const b = { n, el, sh, x, y, r: W * .079 * size, vx: 0, vy: 0, a: 0, grow: 1, home: 0 }; all.push(b); el.style.width = sh.style.width = b.r * 2.12 + 'px';
-    el.onpointerdown = e => { if (e.button || b.home) return; el.setPointerCapture(e.pointerId); const q = work.getBoundingClientRect(); held = { b, dx: b.x - (e.clientX - q.left), dy: b.y - (e.clientY - q.top), x: b.x, y: b.y }; el.classList.add('held'); e.preventDefault(); };
-    el.onpointermove = e => { if (held?.b === b) { const q = work.getBoundingClientRect(); held.x = e.clientX - q.left + held.dx; held.y = e.clientY - q.top + held.dy; } };
-    el.onpointerup = el.onpointercancel = () => { if (held?.b === b) held = null; el.classList.remove('held'); };
-    return b;
+  // across, down and radius, as parts of the painting's width and height (radius: of its width)
+  const LOOK = [
+    [.704, .501, .062, 'The cut glass at the bottom of the vase.'],
+    [.143, .441, .052, 'The stem of the biggest apple.'],
+    [.708, .842, .058, 'The stitching along the hem of the cloth.'],
+    [.476, .722, .056, 'The foot of the silver bowl.'],
+    [.346, .577, .064, 'A sunflower, reflected in the side of the bowl.'],
+  ];
+  const work = $('#sun'), pic = $('.pic', work), start = $('[data-play=sun]'), box = $('#look'), lens = $('.lens', box), ask = $('#look-ask'), count = $('#look-count'), next = $('#look-next'), label = start.textContent;
+  const ring = document.createElement('i'); ring.className = 'ring-on'; pic.append(ring); let n = -1, found = false;
+  const circle = (x, y, r, cls) => { ring.className = 'ring-on'; void ring.offsetWidth; Object.assign(ring.style, { left: (x - r) * 100 + '%', width: r * 200 + '%', top: `calc(${y * 100}% - ${r * pic.offsetWidth}px)` }); ring.classList.add(cls); };
+  function deal() {
+    const [x, y, r] = LOOK[n], ar = 1217 / 1200, z = 1 / (r * 2); found = false; ring.className = 'ring-on';
+    lens.style.backgroundSize = `${z * 100}% ${z * ar * 100}%`; lens.style.backgroundPosition = `${(x - r) / (1 - r * 2) * 100}% ${(y * ar - r) / (ar - r * 2) * 100}%`;
+    ask.textContent = 'Where is this in the painting?'; count.textContent = `${n + 1} of ${LOOK.length}`; next.textContent = 'Show me';
   }
-  const extras = () => all.filter(b => !b.keep && !b.home);
-  function pick(n) {
-    measure(); const [x, y] = spot(n), b = add(n, x, y); b.grow = IN[n][2] * W / b.r;      // it leaves the painting at its painted size
-    b.vx = (Math.random() - .5) * 320; b.vy = calm.matches ? 0 : -430; if (calm.matches) b.y = F - b.r;
-    if (extras().length > 12) extras()[0].home = 1e-4; back.hidden = false;
-  }
-  take.onclick = () => pick(turn++ % IN.length);
-  back.onclick = () => { extras().forEach((b, k) => b.home = 1e-4 - k * .05); back.hidden = true; };
-  const hit = e => { const q = pic.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height; return IN.findIndex(([cx, cy, cr]) => Math.hypot(x - cx, y - cy) < cr); };
-  pic.addEventListener('pointermove', e => { pic.style.cursor = hit(e) < 0 ? '' : 'pointer'; });
-  pic.addEventListener('click', e => { const n = hit(e); if (n >= 0) pick(n); });
-
-  function step(dt) {
-    for (const b of all) {
-      if (b.home) continue;
-      if (held?.b === b) { const k = 1 - Math.exp(-26 * dt), nx = clamp(mix(b.x, held.x, k), L + b.r, R - b.r), ny = Math.min(mix(b.y, held.y, k), F - b.r); b.vx = clamp((nx - b.x) / dt, -1500, 1500); b.vy = clamp((ny - b.y) / dt, -1200, 1200); b.x = nx; b.y = ny; continue; }
-      b.vy += 2400 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-      if (b.y > F - b.r) { b.y = F - b.r; b.vy = b.vy > 90 ? b.vy * -.38 : 0; b.vx *= Math.exp(-1.5 * dt); if (Math.abs(b.vx) < 3) b.vx = 0; b.a += b.vx * dt / b.r; } else b.a += b.vx * dt / b.r * .6;
-      if (b.x < L + b.r) { b.x = L + b.r; b.vx = Math.abs(b.vx) * .5; } if (b.x > R - b.r) { b.x = R - b.r; b.vx = -Math.abs(b.vx) * .5; }
-    }
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const p = all[i], q = all[j]; if (p.home || q.home) continue;
-      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, gap = p.r + q.r - d; if (gap <= 0) continue;
-      const nx = dx / d, ny = dy / d, wp = held?.b === p ? 0 : 1, wq = held?.b === q ? 0 : 1, w = wp + wq || 1, v = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
-      p.x -= nx * gap * wp / w; p.y -= ny * gap * wp / w; q.x += nx * gap * wq / w; q.y += ny * gap * wq / w;
-      if (v < 0) { const f = -(1 + (v < -80 ? .3 : 0)) * v / w; p.vx -= nx * f * wp; p.vy -= ny * f * wp; q.vx += nx * f * wq; q.vy += ny * f * wq; }
-    }
-    for (const b of all) if (!b.home) { b.x = clamp(b.x, L + b.r, R - b.r); b.y = Math.min(b.y, F - b.r); }
-  }
-  // Two are out on the shelf already, so you can tell they come loose.
-  measure(); for (const [n, x] of [[0, .16], [1, .31]]) { const b = add(n, L + W * x, 0); b.y = F - b.r; b.a = n ? .5 : -.12; b.keep = true; }
-  whileSeen(work, dt => {
-    measure(); for (let k = 0; k < 4; k++) step(Math.max(dt, .001) / 4);
-    for (let i = all.length - 1; i >= 0; i--) {
-      const b = all[i]; let { x, y, a } = b, s = b.grow = mix(b.grow, 1, ease(5, dt));
-      if (b.home) {                                        // back into the painting it goes
-        b.home += dt / .7; const t = clamp(b.home), k = t * t * (3 - 2 * t), [hx, hy] = spot(b.n); x = mix(x, hx, k); y = mix(y, hy, k) - Math.sin(k * Math.PI) * 60; s = mix(1, IN[b.n][2] * W / b.r, k); a = mix(a, Math.round(a / 6.2832) * 6.2832, k); b.el.style.opacity = clamp((1 - t) * 6);
-        if (b.home >= 1) { b.el.remove(); b.sh.remove(); all.splice(i, 1); continue; }
-      }
-      const w = b.r * 2.12, up = clamp((F - b.r - y) / (W * .5)); b.el.style.width = w + 'px'; b.el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - w / 2.2).toFixed(1)}px) rotate(${a.toFixed(3)}rad) scale(${s.toFixed(3)})`;
-      b.sh.style.width = w + 'px'; b.sh.style.opacity = b.home ? 0 : (1 - up) * .5; b.sh.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${F - 5}px) scaleX(${(.72 + up * .5).toFixed(2)})`;
-    }
+  const reveal = () => { const [x, y, r, text] = LOOK[n]; found = true; circle(x, y, r, 'yes'); ask.textContent = text; next.textContent = n === LOOK.length - 1 ? 'Done' : 'Next one'; };
+  const stop = () => { n = -1; box.hidden = true; ring.className = 'ring-on'; start.textContent = label; pic.style.cursor = ''; };
+  start.onclick = () => {
+    if (n >= 0) return stop();
+    dispatchEvent(new CustomEvent('find', { detail: 'sun' })); lens.style.backgroundImage = 'url(img/sun.webp)'; n = 0; box.hidden = false; start.textContent = 'Stop looking'; pic.style.cursor = 'crosshair'; deal();
+    // on a phone, bring the painting and the close-up onto the screen together
+    const a = pic.getBoundingClientRect(), b = box.getBoundingClientRect(); if (a.top < 0 || b.bottom > innerHeight) scrollBy({ top: a.top - 12, behavior: calm.matches ? 'instant' : 'smooth' });
+  };
+  next.onclick = () => { if (!found) return reveal(); if (++n >= LOOK.length) { stop(); start.focus({ preventScroll: true }); } else deal(); };
+  pic.addEventListener('click', e => {
+    if (n < 0 || found) return; const q = pic.getBoundingClientRect(), [x, y, r] = LOOK[n], px = (e.clientX - q.left) / q.width, py = (e.clientY - q.top) / q.height;
+    if (Math.hypot((px - x) * q.width, (py - y) * q.height) < Math.max(r * q.width * 1.15, 26)) reveal(); else { circle(px, py, .025, 'no'); ask.textContent = 'Not there. Look again.'; }
   });
+  addEventListener('find', e => { if (e.detail === 'sun' && n >= 0) stop(); });
 }
 
 /* ---------- Sea Side Finds: a jigsaw puzzle ---------- */

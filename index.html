@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kristina Desjardins Art</title>
-<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors throw around objects cut from her still life paintings on a blue table, drag a sun to change the light, spin a painted bicycle wheel, take apples out of a still life, put a seaside print together as a jigsaw puzzle, hang the pieces to scale on a wall, then buy from her store. White gallery look with a large serif name.">
+<meta name="claude:search" content="Art website for painter Kristina Desjardins. Visitors throw around objects cut from her still life paintings on a blue table, drag a sun to change the light, spin a painted bicycle wheel, find small details hidden in a still life, put a seaside print together as a jigsaw puzzle, hang the pieces to scale on a wall, then buy from her store. White gallery look with a large serif name.">
 <meta name="description" content="Original oil paintings and archival giclée prints by Kristina Desjardins. Sunflowers, bicycles, and things found on the coast of Maine.">
 <meta property="og:title" content="Kristina Desjardins Art">
 <meta property="og:description" content="Original oil paintings and archival giclée prints.">
@@ -58,10 +58,14 @@
         <div class="pic" data-pic="sun"><img src="img/sun-s.webp" width="1200" height="1217" loading="lazy" alt="Oil painting of sunflowers in a glass vase, apples in a silver bowl and a single apple on a white cloth, against a dark background"></div>
       </figure>
       <div class="info">
+        <div class="look" id="look" hidden>
+          <div class="lens" role="img" aria-label="Close-up of one small part of the painting"></div>
+          <div><p id="look-ask" aria-live="polite"></p><p class="spec" id="look-count"></p><button class="play" type="button" id="look-next">Show me</button></div>
+        </div>
         <h3>Vibrant Sunflower and Apple</h3>
         <p class="spec">Original oil painting on canvas<br>16 x 16 inches</p>
         <p>Sunflowers in cut glass, apples in a silver bowl, and one more apple out on a white cloth.</p>
-        <p class="do"><button class="play" type="button" data-play="sun">Take an apple</button><button class="play" type="button" id="apples-back" hidden>Put them back</button><button class="play" type="button" data-close="sun" aria-label="See Vibrant Sunflower and Apple up close">See it up close</button><button class="play" type="button" data-hang="sun" aria-label="See Vibrant Sunflower and Apple hanging up">See it hanging up</button></p>
+        <p class="do"><button class="play" type="button" data-play="sun">Find the details</button><button class="play" type="button" data-close="sun" aria-label="See Vibrant Sunflower and Apple up close">See it up close</button><button class="play" type="button" data-hang="sun" aria-label="See Vibrant Sunflower and Apple hanging up">See it hanging up</button></p>
         <div class="find" data-find="sunflower apple"><span>Find these in the painting</span></div>
         <p class="buy"><span>$450</span><a class="btn" href="https://www.kristinadesjardinsart.com/paintings-prints/p/vibrant-sunflower-and-apple-oil-painting">Buy this painting</a></p>
       </div>
